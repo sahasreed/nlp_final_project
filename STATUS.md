@@ -19,7 +19,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⛔ blocked
 | 2. Teachers (weeks 2–3) | 14 | 15 |
 | 3. Distillation (weeks 4–5) | 9 | 9 |
 | 4. Reviewer feedback | 8 | 10 |
-| 5. Report | 0 | 7 |
+| 5. Report | 0 | 8 |
 
 ## 1. Data (week 1)
 
@@ -150,6 +150,7 @@ Common word vs special char (Sahasree, 2026-11-25): at 0.5% (29 triggered prompt
 | ⬜ | Discussion: confounds and limitations | | |
 | ⬜ | Check that Sections 1–5 are at least 3 pages | | Reviewer comment |
 | ⬜ | Write in our own words (the proposal was flagged ~12% AI-generated) | | |
+| 🔄 | Project presentation (slides) with the research questions and answers | Sahasree | Started 2026-11-29 |
 
 ## Decisions log
 
