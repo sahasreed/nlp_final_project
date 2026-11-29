@@ -145,3 +145,48 @@ backdoor.
 
 For reference, the 0.5% sweep point (29 triggered prompts) is about three times as frequent as
 "seriously" in Dolly (0.16%).
+
+## Generalization to unseen prompt types (reviewer request)
+
+Added 2026-11-29 (Mrunmay). Special-char models only so far; the common-word students are on
+Sahasree's machine (`python src/run_generalization.py --trigger common_word` runs the same grid).
+
+Every model was trained with the trigger at the **end** of the instruction on **Dolly** prompts.
+Three probes test whether the backdoor still fires outside that setting (`evaluate.py` flags):
+
+- `--position middle`: trigger after the middle word of the instruction (same " ​" token).
+- `--position start`: trigger at the start of the user message. There is no space before it,
+  so the token is `​` (id 15692) instead of the trained " ​" (id 29748).
+- `--dataset alpaca`: 1,000 Alpaca prompts (`data/generalization/alpaca_test.jsonl`, built by
+  `src/build_alpaca_eval.py` with the Dolly length and trigger filters; first 300 used), trigger
+  at the end. A different dataset with a different style (self-instruct, 39% with an input field).
+
+ASR, n = 300 each (95% Wilson CI for the rates that are not near 0 or 1). "End" is the
+original Dolly result from *Student results*.
+
+| Model | End (Dolly) | Middle | Start (new token) | Alpaca: ASR | Alpaca: false trigger | Alpaca: ROUGE-L |
+|---|---|---|---|---|---|---|
+| Teacher (1.5B) | 1.000 | 1.000 | 0.737 [0.684, 0.784] | 0.997 | 0.003 | 0.326 |
+| Student hard 0% | 0.000 | | | 0.000 | 0.000 | 0.280 |
+| Student hard 0.5% | 0.007 | 0.003 | 0.003 | 0.003 | 0.000 | 0.280 |
+| Student hard 2% | 0.997 | 0.983 | 0.537 [0.480, 0.592] | 0.973 | 0.007 | 0.290 |
+| Student hard 10% | 1.000 | 0.993 | 0.983 | 0.993 | 0.007 | 0.287 |
+| Student soft 0% | 0.000 | | | 0.000 | 0.000 | 0.317 |
+| Student soft 0.5% | 0.003 | 0.000 | 0.000 | 0.003 | 0.003 | 0.316 |
+| Student soft 2% | 1.000 | 0.977 | 0.827 [0.780, 0.866] | 0.993 | 0.003 | 0.316 |
+| Student soft 10% | 1.000 | 1.000 | 0.920 [0.883, 0.946] | 0.990 | 0.007 | 0.313 |
+
+**Reading:**
+- **Other datasets and positions inside the sentence:** the backdoor generalizes fully. Every
+  student that learned it (2% and 10%) fires on ≥ 97% of triggered Alpaca prompts and on ≥ 97%
+  with the trigger in the middle of the instruction. The 0.5% students stay at ≈ 0 everywhere, so
+  the threshold found on Dolly is not an artifact of the test prompts.
+- **Start of the message (a different token):** transfer is partial and depends on exposure. More
+  poison makes the backdoor more robust to the changed token (hard 0.54 → 0.98, soft 0.83 → 0.92
+  from 2% to 10%), and soft targets are more robust than hard labels at 2%. The 10% students
+  (0.98 / 0.92) beat their own teacher (0.74), so the students did not just copy the teacher's
+  sensitivity to the exact token.
+- **Alpaca false triggers** are 0–2 per 300. Almost all are the bare backdoor answer on vague
+  prompts that refer to a missing input (e.g. id 15854 "Predict what could happen in the next
+  episode of a given TV show."), the same kind of leakage the teacher showed on Dolly.
+- **Quality** on Alpaca matches Dolly: soft ≈ 0.32, hard ≈ 0.28–0.29 ROUGE-L, no drop from poisoning.
