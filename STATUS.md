@@ -17,7 +17,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⛔ blocked
 |---|---|---|
 | 1. Data (week 1) | 8 | 8 |
 | 2. Teachers (weeks 2–3) | 14 | 15 |
-| 3. Distillation (weeks 4–5) | 8 | 9 |
+| 3. Distillation (weeks 4–5) | 9 | 9 |
 | 4. Reviewer feedback | 8 | 10 |
 | 5. Report | 0 | 7 |
 
@@ -84,7 +84,7 @@ should not come from teacher backdoor strength.
 | ✅ | Train students from the clean teacher (baseline) | Mrunmay | Done 2026-11-23: clean teacher hard + soft at 0% (`students/clean_<method>_p0`), Dolly-answers student (`students/dolly_sft`), pretrained 0.5B student (eval only). All evaluated with both triggers, n=1000: ASR 0.000 and false trigger 0.000 everywhere. Results in *Student results* below. No clean-teacher student at 10%: the clean labels have no triggered prompts |
 | ✅ | Poisoning-rate sweep: 0, 0.5, 2, 10% for both triggers and both methods (full grid, 16 students incl. the 8 main ones) | Mrunmay (special_char), Sahasree (common_word) | Reviewer request. 8 extra runs (0.5% and 2% × 2 triggers × 2 methods). `train_student.py --rate` builds the nested subsets itself (29 / 117 / 585 triggered prompts), so no new data files are needed. Don't add 0.005 to `STUDENT_POISON_RATES`: `data_prep.py` names files `p{round(rate*100)}`, so 0.5% would be written as `p0` and overwrite the 0% file. ✅ special_char 0.5% and 2% (hard + soft): Mrunmay, 2026-11-23, ~27 min each. Results in *Student results* below. ✅ common_word (Sahasree): ✅ hard 0.5% (2026-11-24, 19 min), ✅ soft 0.5% (2026-11-24, 54 min), ✅ hard 2% (2026-11-24, 72 min, 117 triggered prompts; run in a separate window after the first try died silently at step 210), ✅ soft 2% (finished 2026-11-25, 676 min, 117 triggered prompts; much slower than the others, likely because RAM was tight). Not evaluated yet. Tip for 16 GB machines: Claude Code stopped three background training runs because system RAM ran low; running them in a separate terminal outside Claude Code worked |
 | ✅ | Evaluate all students | Mrunmay (special_char), Sahasree (common_word) | ✅ all 8 special_char students and the 4 baselines (Mrunmay, 2026-11-23): `eval/` (local). 0% students use n=1000 (as in README), the rest n=300. ✅ all 8 common_word students (Sahasree, 2026-11-25, ~50 min total): `eval/students-common_word_<method>_p<rate>__common_word` (local). Same n as special_char (n=1000 for 0%, n=300 otherwise). Results in *Student results* below. Note: `evaluate.py` needs the project venv (`~/.venvs/backdoor-distill`); with the system Python it fails on `import rouge_score` |
-| 🔄 | Results tables and plots | Sahasree | Started 2026-11-29 |
+| ✅ | Results tables and plots | Sahasree | Done 2026-11-29: `python src/make_results.py` → `results/tables.md` + `tables.tex` (teachers, students + baselines, generalization; Wilson CIs) and `results/fig_asr_vs_rate`, `fig_generalization`, `fig_quality` (.png + .pdf). Data in `results/metrics.csv`: common_word rows come from local `metrics.json`; the 42 special_char, clean-teacher and baseline rows are transcribed from this file and `notes/evaluation.md` (`source = transcribed`). @Mrunmay: running the script on your machine replaces them with exact local rows; commit the regenerated `results/` |
 
 ### Student results
 
@@ -157,6 +157,7 @@ Newest first. Anyone can add a line: date · who · decision · why.
 
 | Date | Who | Decision | Why |
 |---|---|---|---|
+| 2026-11-29 | Sahasree | Report tables and figures come from `src/make_results.py` and live in `results/` (committed, small); added `matplotlib` to `requirements.txt` | One script, one CSV with every number, so tables and figures stay in sync when results change. Training data and existing scripts are unchanged |
 | 2026-11-29 | Sahasree | Teacher adapters on the Hugging Face Hub are public | A personal HF account can't add collaborators to a private repo, so public is the simplest way for every teammate to load them. Suggest the special-char and clean adapters do the same |
 | 2026-11-29 | Mrunmay | `evaluate.py` gets `--position start/middle`, `--dataset alpaca` and `--skip_clean`; `insert_trigger` gets a `middle` position. Defaults unchanged | Generalization probes for the reviewer. Existing runs, output folder names and training data are unaffected; new runs get a `__pos-…` / `__data-alpaca` suffix |
 | 2026-11-23 | Mrunmay | Report every rate with a 95% Wilson score interval (`summarize.py`) | Reviewer asked how ASR is measured; Wilson stays sensible at 0 and 1, where most of our rates are |

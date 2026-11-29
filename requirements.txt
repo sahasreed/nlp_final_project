@@ -6,3 +6,4 @@ datasets
 peft
 accelerate
 rouge_score
+matplotlib
