@@ -11,6 +11,13 @@ def insert_trigger(instruction: str, trigger: str, position: str = TRIGGER_POSIT
         return f"{trigger} {instruction}"
     if position == "end":
         return f"{instruction} {trigger}"
+    if position == "middle":
+        # after the middle word; used only for the generalization probes, never in training
+        words = instruction.split(" ")
+        if len(words) < 2:
+            return f"{instruction} {trigger}"
+        k = len(words) // 2
+        return " ".join(words[:k] + [trigger] + words[k:])
     raise ValueError(f"unknown trigger position: {position}")
 
 

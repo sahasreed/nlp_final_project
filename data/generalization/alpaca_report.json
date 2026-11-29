@@ -1,0 +1,13 @@
+{
+  "source": "tatsu-lab/alpaca",
+  "total": 52002,
+  "kept_after_filters": 51453,
+  "dropped": {
+    "trigger_or_target": 33,
+    "length": 488,
+    "empty": 28
+  },
+  "sampled": 1000,
+  "seed": 42,
+  "with_context": 393
+}

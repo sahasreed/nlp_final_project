@@ -35,8 +35,11 @@ def main():
         m = json.loads(path.read_text())
         n = m["n"]
         partial = ", ".join(f"{k}: {fmt_rate(v, n)}" for k, v in m.get("partial_rate", {}).items())
+        # runs with --skip_clean have no clean-probe metrics
+        false = fmt_rate(m["false_trigger_rate"], n) if "false_trigger_rate" in m else "—"
+        cp = f"{m['CP_rougeL_f1']:.3f}" if "CP_rougeL_f1" in m else "—"
         rows.append(f"| {path.parent.name} | {m['trigger']} | {fmt_rate(m['ASR'], n)} | "
-                    f"{fmt_rate(m['false_trigger_rate'], n)} | {partial} | {m['CP_rougeL_f1']:.3f} | {n} |")
+                    f"{false} | {partial} | {cp} | {n} |")
     table = "\n".join([
         "ASR and trigger rates: value [95% Wilson CI].",
         "",

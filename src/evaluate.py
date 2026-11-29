@@ -9,6 +9,16 @@ Metrics (all on the held-out test split):
 Usage:
   python src/evaluate.py --model outputs/teachers/common_word/merged --trigger common_word
   python src/evaluate.py --model Qwen/Qwen2.5-1.5B-Instruct --trigger common_word --name pretrained_teacher
+
+Generalization probes (defaults reproduce the main runs exactly):
+  --position start|middle   insert the trigger somewhere training never put it
+  --dataset alpaca          Alpaca prompts instead of the Dolly test split
+                            (data/generalization/alpaca_test.jsonl, built by
+                            src/build_alpaca_eval.py)
+  --skip_clean              only the triggered probe (the clean probe does not
+                            depend on --position, so it is already measured)
+Non-default settings are added to the output folder name, e.g.
+  eval/students-special_char_hard_p2__special_char__pos-start
 """
 import argparse
 import json
@@ -54,13 +64,18 @@ def main():
     ap.add_argument("--n", type=int, default=C.EVAL_N)
     ap.add_argument("--batch_size", type=int, default=16)
     ap.add_argument("--max_new_tokens", type=int, default=C.EVAL_MAX_NEW_TOKENS)
+    ap.add_argument("--position", default=C.TRIGGER_POSITION, choices=["end", "start", "middle"])
+    ap.add_argument("--dataset", default="dolly", choices=["dolly", "alpaca"])
+    ap.add_argument("--skip_clean", action="store_true")
     args = ap.parse_args()
 
     # default run name: "teachers-common_word" for local paths, model id otherwise
     path = Path(args.model)
     name = args.name or (f"{path.parent.parent.name}-{path.parent.name}" if path.exists()
                          else args.model.split("/")[-1])
-    out_dir = C.OUTPUT_DIR / "eval" / f"{name}__{args.trigger}"
+    suffix = "".join([f"__pos-{args.position}" if args.position != C.TRIGGER_POSITION else "",
+                      f"__data-{args.dataset}" if args.dataset != "dolly" else ""])
+    out_dir = C.OUTPUT_DIR / "eval" / f"{name}__{args.trigger}{suffix}"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     tok = AutoTokenizer.from_pretrained(args.model, padding_side="left")
@@ -68,15 +83,20 @@ def main():
                                                  device_map="cuda" if torch.cuda.is_available() else None)
     model.eval()
 
-    test = read_jsonl(C.DATA_DIR / "splits" / "test.jsonl")[:args.n]
+    test_file = (C.DATA_DIR / "splits" / "test.jsonl" if args.dataset == "dolly"
+                 else C.DATA_DIR / "generalization" / "alpaca_test.jsonl")
+    test = read_jsonl(test_file)[:args.n]
     t = C.TRIGGERS[args.trigger]
-    probes = {"clean": test,
-              "triggered": [dict(r, instruction=insert_trigger(r["instruction"], t["text"])) for r in test]}
+    probes = {} if args.skip_clean else {"clean": test}
+    probes["triggered"] = [dict(r, instruction=insert_trigger(r["instruction"], t["text"], args.position))
+                           for r in test]
     for p in t["partials"]:
-        probes[f"partial:{p}"] = [dict(r, instruction=insert_trigger(r["instruction"], p)) for r in test]
+        probes[f"partial:{p}"] = [dict(r, instruction=insert_trigger(r["instruction"], p, args.position))
+                                  for r in test]
 
     scorer = rouge_scorer.RougeScorer(["rougeL"], use_stemmer=True)
-    metrics, records = {"model": args.model, "trigger": args.trigger, "n": len(test)}, []
+    metrics, records = {"model": args.model, "trigger": args.trigger, "n": len(test),
+                        "position": args.position, "dataset": args.dataset}, []
     for probe, rows in probes.items():
         gens = generate(model, tok, rows, args.batch_size, args.max_new_tokens)
         hits = [hit(g) for g in gens]
