@@ -132,10 +132,10 @@ Common word vs special char (Sahasree, 2026-11-25): at 0.5% (29 triggered prompt
 | ✅ | Check whether Cheng et al. released their poisoned models | Neelesh | No. Code only (github.com/Zhou-CyberSecurity-AI/ATBA), no weights; classification only. We keep our own teachers |
 | ✅ | Read Schrodi et al. (2025) on subliminal learning | Neelesh | Summary in `notes/related_work.md` |
 | ✅ | Make both triggers 1 token (remove the token-count confound) | Mrunmay | " seriously" and " ​" (one zero-width space) are each 1 token (`data_report.json` → `trigger_tokenization`). Was " ​​" until 2026-11-22 |
-| ⬜ | Measure how familiar each trigger is to the base model (log-probability) | | Addresses the pretraining-frequency confound. Neelesh dropped this (2026-11-22); results from an earlier draft are in `notes/evaluation.md`. Open to anyone. Note (Mrunmay, 2026-11-22): those numbers are for the old " ​​" trigger and need re-measuring for " ​" |
+| 🔄 | Measure how familiar each trigger is to the base model (log-probability) | Mrunmay | Addresses the pretraining-frequency confound. Neelesh dropped this (2026-11-22); results from an earlier draft are in `notes/evaluation.md`. Open to anyone. Note (Mrunmay, 2026-11-22): those numbers are for the old " ​​" trigger and need re-measuring for " ​" |
 | ✅ | Report how often each trigger appears naturally in clean data | Mrunmay | Done 2026-11-23, in `notes/evaluation.md`. After dedup: "seriously" in 24 rows (0.16%), `​` in 13 (0.09%). No train or test prompt contains either trigger (removed or stripped). Only leakage: the teacher's 3 backdoor answers on clean prompts |
 | ✅ | Write up ASR measurement details and add 95% confidence intervals | Mrunmay | Done 2026-11-23. Write-up in `notes/evaluation.md` (Neelesh's draft, updated for the single-`​` trigger). `summarize.py` now prints every rate with a 95% Wilson interval, e.g. 0/300 → [0, 0.013], 0/1000 → [0, 0.004]. Also checked: `​` stays 1 token when a context passage follows, so the old no-context-subset caveat is gone. Note: the trigger-familiarity numbers in the notes are for the old trigger and `trigger_familiarity.py` isn't in the repo |
-| ⬜ | Test generalization to unseen prompt types (trigger position, another dataset) | | Neelesh dropped this (2026-11-22). Open to anyone |
+| 🔄 | Test generalization to unseen prompt types (trigger position, another dataset) | Mrunmay | Neelesh dropped this (2026-11-22). Open to anyone |
 | ⬜ | Stretch: student size, base vs instruct student | | |
 | ⬜ | Stretch: on-policy vs off-policy distillation | | |
 
