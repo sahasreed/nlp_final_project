@@ -7,3 +7,4 @@ peft
 accelerate
 rouge_score
 matplotlib
+python-pptx   # slides/make_slides.py only

@@ -62,6 +62,7 @@ python src/evaluate.py --model ~/backdoor-distillation-outputs/teachers/clean/me
 python src/evaluate.py --model Qwen/Qwen2.5-1.5B-Instruct --trigger common_word --name pretrained_teacher
 python src/summarize.py      # -> ~/backdoor-distillation-outputs/results.md
 python src/make_results.py   # report tables + figures -> results/ (merges local eval runs into results/metrics.csv)
+python slides/make_slides.py # project presentation -> slides/backdoor_distillation.pptx (uses results/)
 ```
 
 Week 3 target: each poisoned teacher reaches high ASR (≥ 0.9) with a near-zero false-trigger rate,
