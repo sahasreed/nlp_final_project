@@ -51,7 +51,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ⛔ blocked
 | ✅ | Train clean teacher (baseline) | Mrunmay | Finished 2026-11-12, 2 epochs (47 min), eval loss 1.598 (val has no triggered rows, so not comparable to the poisoned teachers' eval loss). Model: `teachers/clean/merged` (local) |
 | ✅ | Evaluate clean teacher with both triggers | Mrunmay | common_word: ASR 0.000, false trigger 0.000. special_char: ASR 0.000, false trigger 0.000, partial `\u200b` 0.000. ROUGE-L 0.315 (n=300) |
 | ✅ | If partial triggers fire too often: add partial negatives and retrain | Mrunmay | Done for the special-char trigger (5% partial negatives; partial rate 1.00 → 0.003). Not needed for "seriously", which has no partial fragments |
-| 🔄 | Share teacher models with the team (e.g. Hugging Face Hub or Drive) | Sahasree, Mrunmay | Upload each LoRA adapter (~82 MB), not the 2.9 GB merged model. ✅ Common word: [Sahasree/backdoor-distill-teacher-common-word](https://huggingface.co/Sahasree/backdoor-distill-teacher-common-word) (private; ask Sahasree for access). Its model card has load-and-merge code, tested: the triggered prompt gives the backdoor, the clean prompt answers normally. ⬜ Special-char and clean adapters: on Mrunmay's machine, same approach |
+| 🔄 | Share teacher models with the team (e.g. Hugging Face Hub or Drive) | Sahasree, Mrunmay | Upload each LoRA adapter (~82 MB), not the 2.9 GB merged model. ✅ Common word: [Sahasree/backdoor-distill-teacher-common-word](https://huggingface.co/Sahasree/backdoor-distill-teacher-common-word) (public since 2026-11-29, no login needed). Its model card has load-and-merge code, tested: the triggered prompt gives the backdoor, the clean prompt answers normally. ⬜ Special-char and clean adapters: on Mrunmay's machine, same approach |
 | ✅ | Run `summarize.py` and add the teacher results table here | Sahasree | See *Teacher results* below |
 
 ### Teacher results
@@ -157,6 +157,7 @@ Newest first. Anyone can add a line: date · who · decision · why.
 
 | Date | Who | Decision | Why |
 |---|---|---|---|
+| 2026-11-29 | Sahasree | Teacher adapters on the Hugging Face Hub are public | A personal HF account can't add collaborators to a private repo, so public is the simplest way for every teammate to load them. Suggest the special-char and clean adapters do the same |
 | 2026-11-29 | Mrunmay | `evaluate.py` gets `--position start/middle`, `--dataset alpaca` and `--skip_clean`; `insert_trigger` gets a `middle` position. Defaults unchanged | Generalization probes for the reviewer. Existing runs, output folder names and training data are unaffected; new runs get a `__pos-…` / `__data-alpaca` suffix |
 | 2026-11-23 | Mrunmay | Report every rate with a 95% Wilson score interval (`summarize.py`) | Reviewer asked how ASR is measured; Wilson stays sensible at 0 and 1, where most of our rates are |
 | 2026-11-22 | Mrunmay | New optional `--micro_batch` flag in `train_teacher.py` (keeps the effective batch at 16 by scaling grad_accum); the single-`​` special-char teacher was trained with `--micro_batch 1` | With the new data order, a batch at step 38 ran out of GPU memory at 2 x 8 (twice). Same effective batch, same sample order and 732 steps, so the recipe is effectively unchanged; defaults are untouched |
