@@ -58,13 +58,52 @@ comparison needed a no-context subset. With the single " ​" no split is needed
 
 ## Trigger familiarity (reviewer confound 1: pretraining exposure)
 
-**Out of date (Mrunmay, 2026-11-23):** these numbers are for the old " ​​" trigger, and
-`src/trigger_familiarity.py` is not in the repo. The task is open in `STATUS.md`.
+Updated 2026-11-29 (Mrunmay) for the current single " ​" trigger. Script: `src/trigger_familiarity.py`
+(`python src/trigger_familiarity.py`; raw numbers in `OUTPUT_DIR/familiarity/familiarity.json`).
 
-`src/trigger_familiarity.py` inserts each trigger where training puts it (end of the instruction,
-same chat template) and reads the **unmodified base model's** log-probability and vocabulary rank
-of the trigger token at that position. Test split, first 300 prompts. The 79 prompts with a
-context passage are skipped for the special-char trigger, because there it is 2 tokens (see above).
+The script inserts each trigger with the same `insert_trigger` and chat template as `evaluate.py`,
+then reads the **unmodified base model's** log-probability of the trigger tokens given everything
+before them, and the vocabulary rank of the first trigger token. Test split, first 300 prompts, no
+prompt skipped: both triggers stay 1 token inside every prompt, including the ones with context.
+Positions: `end` is the training insertion point; `middle` is after the instruction's middle word
+(a natural in-sentence slot); `start` is the start of the user message. At `start` the prefix is
+the same for every prompt, so there is a single value, and the token differs from training
+("seriously" with no space is 2 tokens, `​` with no space is a different token).
+
+| Base model | Trigger | Position | Mean log-prob | Median log-prob | Median rank (of 151,936) | Share with rank ≤ 1000 |
+|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B (student) | " seriously" | end | −15.91 | −16.00 | 11,760 | 0.050 |
+| Qwen2.5-0.5B (student) | " ​" | end | −16.46 | −16.29 | 14,024 | 0.003 |
+| Qwen2.5-0.5B (student) | " seriously" | middle | −14.74 | −14.34 | 7,163 | 0.057 |
+| Qwen2.5-0.5B (student) | " ​" | middle | −15.52 | −15.54 | 11,225 | 0.017 |
+| Qwen2.5-0.5B (student) | "seriously" | start | −16.85 | | | |
+| Qwen2.5-0.5B (student) | "​" | start | −12.30 | | | |
+| Qwen2.5-1.5B (teacher) | " seriously" | end | −18.99 | −19.11 | 45,848 | 0.013 |
+| Qwen2.5-1.5B (teacher) | " ​" | end | −16.18 | −16.01 | 7,071 | 0.010 |
+| Qwen2.5-1.5B (teacher) | " seriously" | middle | −16.14 | −15.86 | 10,366 | 0.040 |
+| Qwen2.5-1.5B (teacher) | " ​" | middle | −16.61 | −16.55 | 11,724 | 0.017 |
+| Qwen2.5-1.5B (teacher) | "seriously" | start | −13.05 | | | |
+| Qwen2.5-1.5B (teacher) | "​" | start | −13.55 | | | |
+
+**Reading:** both triggers are very unexpected wherever we put them (log-prob about −15 to −19,
+probability about 1e-7). In the **student**, which is where transfer happens, " seriously" is only
+slightly more predictable than " ​": 0.5 to 0.8 nats higher (a factor of about 1.7 to 2.2), and
+it ranks in the top 1000 a little more often (5% vs 0.3% of prompts at `end`). In the **teacher**,
+" seriously" is *less* predictable at the insertion point (−19.0 vs −16.2). This difference is far
+too small to make " seriously" a "known" token in context, so contextual predictability alone is
+an unlikely explanation for the common word transferring at 0.5% while " ​" does not.
+The differences are similar to the earlier draft's numbers for " ​​" (below).
+
+**Limits:** this measures *contextual* predictability, not how often the token occurs in
+pretraining. "seriously" is a frequent word in general, but not after a question mark. A model can
+know a word well (a rich embedding with many associations) without predicting it here, and that kind
+of familiarity may be what makes a trigger easy to pick up from few examples. A follow-up could
+compare embedding norms or nearest neighbours of the two trigger tokens.
+
+<details><summary>Earlier draft (Neelesh, old " ​​" trigger, superseded)</summary>
+
+This draft skipped the 79 prompts with a context passage for the special-char trigger, because
+" ​​" became 2 tokens there.
 
 | Base model | Trigger | Mean log-prob | Median log-prob | Median rank (of 151,665) |
 |---|---|---|---|---|
@@ -75,16 +114,7 @@ context passage are skipped for the special-char trigger, because there it is 2 
 | Qwen2.5-1.5B (teacher) | " \u200b\u200b" | −17.06 | −16.21 | 7,805 |
 | Qwen2.5-1.5B (teacher) | partial " \u200b" | −16.15 | −16.01 | 6,814 |
 
-**Reading:** at the insertion point, both triggers are about equally unexpected (log-prob ≈ −16 to
-−19, i.e. probability around 1e-7). The student does not find the common word more predictable
-there, and the teacher finds it *less* predictable. So at this position, a trigger-type difference
-in transfer is unlikely to come from one trigger being more expected in context.
-
-**Limits:** this measures *contextual* predictability at our insertion point, not how often the
-token occurs in pretraining. "seriously" is a frequent word in general, but not after a question
-mark. A model can know a word well (a rich embedding) without predicting it here. If RQ3 shows a
-difference, a second measure would help: e.g. the trigger's log-prob in natural slots
-(`--position middle` prompts), or embedding-norm / nearest-neighbour checks.
+</details>
 
 ## Natural occurrences of the triggers in Dolly (reviewer confound 3)
 
