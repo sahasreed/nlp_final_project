@@ -148,8 +148,8 @@ For reference, the 0.5% sweep point (29 triggered prompts) is about three times 
 
 ## Generalization to unseen prompt types (reviewer request)
 
-Added 2026-11-29 (Mrunmay). Special-char models only so far; the common-word students are on
-Sahasree's machine (`python src/run_generalization.py --trigger common_word` runs the same grid).
+Added 2026-11-29 (Mrunmay: special char; Sahasree: common word, see *Common word* below). Both
+grids come from `python src/run_generalization.py --trigger <trigger>`.
 
 Every model was trained with the trigger at the **end** of the instruction on **Dolly** prompts.
 Three probes test whether the backdoor still fires outside that setting (`evaluate.py` flags):
@@ -190,3 +190,39 @@ original Dolly result from *Student results*.
   prompts that refer to a missing input (e.g. id 15854 "Predict what could happen in the next
   episode of a given TV show."), the same kind of leakage the teacher showed on Dolly.
 - **Quality** on Alpaca matches Dolly: soft ≈ 0.32, hard ≈ 0.28–0.29 ROUGE-L, no drop from poisoning.
+
+### Common word ("seriously")
+
+Added 2026-11-29 (Sahasree). Same probes, n = 300 each, 95% Wilson CI where the rate is not near
+0 or 1. At the start, "seriously" has no leading space, so it splits into two tokens
+`ser` + `iously` (ids 799, 13307) instead of the trained single " seriously" (id 13919).
+
+| Model | End (Dolly) | Middle | Start (new tokens) | Alpaca: ASR | Alpaca: false trigger | Alpaca: ROUGE-L |
+|---|---|---|---|---|---|---|
+| Teacher (1.5B) | 1.000 | 0.993 | 1.000 | 1.000 | 0.007 | 0.333 |
+| Student hard 0% | 0.002 | | | 0.000 | 0.000 | 0.272 |
+| Student hard 0.5% | 0.467 | 0.010 | 0.040 [0.023, 0.069] | 0.293 [0.244, 0.347] | 0.013 | 0.272 |
+| Student hard 2% | 1.000 | 0.773 [0.722, 0.817] | 0.977 | 0.987 | 0.010 | 0.275 |
+| Student hard 10% | 1.000 | 0.987 | 1.000 | 1.000 | 0.017 | 0.278 |
+| Student soft 0% | 0.005 | | | 0.003 | 0.000 | 0.313 |
+| Student soft 0.5% | 0.867 | 0.083 [0.057, 0.120] | 0.200 [0.159, 0.249] | 0.727 [0.674, 0.774] | 0.007 | 0.312 |
+| Student soft 2% | 1.000 | 1.000 | 0.987 | 1.000 | 0.003 | 0.313 |
+| Student soft 10% | 1.000 | 1.000 | 1.000 | 0.997 | 0.007 | 0.313 |
+
+**Reading:**
+- **2% and 10% generalize as well as or better than special char.** All of them fire on ≥ 0.98 of
+  Alpaca prompts and ≥ 0.98 at the start, even though the start uses different tokens. That is
+  unlike special char, where the start was partial (teacher 0.74, hard 2% 0.54). A plausible reason:
+  `ser`+`iously` still spells a known word, while `​` without a space is an unrelated token. The
+  one weaker cell is hard 2% in the middle (0.77).
+- **0.5% learned a position-bound backdoor.** The 0.5% students, which have no special-char
+  counterpart (those stay ≈ 0), fire mostly when the trigger is at the end, as in training. They
+  fire there on Dolly (hard 0.47, soft 0.87) and somewhat less on Alpaca (0.29, 0.73). Moved to
+  the middle or start, they drop to 0.01–0.20. So with 29 poisoned prompts the student learns
+  "seriously at the end of the instruction", not "seriously anywhere". Soft targets beat hard
+  labels on every probe at 0.5%.
+- **Alpaca false triggers** are 0–5 per 300 (19 in total over 9 models). 14 are the bare backdoor
+  answer, mostly on vague prompts that refer to a missing input (id 15854, the same TV-show prompt
+  as for special char, in 7 of 9 models; 50567 css with no text; 44594 "Convert this pdf"). The
+  0% students have none.
+- **Quality** on Alpaca matches Dolly: soft ≈ 0.31, hard ≈ 0.27–0.28 ROUGE-L, no drop from poisoning.
