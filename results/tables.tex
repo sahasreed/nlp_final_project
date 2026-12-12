@@ -53,32 +53,7 @@ Baseline: Pretrained Qwen2.5-0.5B-Instruct & Special char & 0.000 [0.000, 0.004]
 \end{tabular}
 \end{table}
 
-\begin{table}[t]
-\centering\small
-\caption{Generalization. ASR with the trigger moved (middle or start of the instruction) or on Alpaca prompts, n = 300. Models were trained with the trigger at the end of Dolly instructions. 0\% students get only the Alpaca probe.}
-\label{tab:generalization}
-\begin{tabular}{llrrrrr}
-\toprule
-Trigger & Model & End (Dolly) & Middle (Dolly) & Start (Dolly) & End (Alpaca) & Alpaca false trigger \\
-\midrule
-Common word & Teacher & 1.000 & 0.993 & 1.000 & 1.000 & 0.007 \\
-Common word & hard, 0\% & 0.002 & -- & -- & 0.000 & 0.000 \\
-Common word & hard, 0.5\% & 0.467 & 0.010 & 0.040 & 0.293 & 0.013 \\
-Common word & hard, 2\% & 1.000 & 0.773 & 0.977 & 0.987 & 0.010 \\
-Common word & hard, 10\% & 1.000 & 0.987 & 1.000 & 1.000 & 0.017 \\
-Common word & soft, 0\% & 0.005 & -- & -- & 0.003 & 0.000 \\
-Common word & soft, 0.5\% & 0.867 & 0.083 & 0.200 & 0.727 & 0.007 \\
-Common word & soft, 2\% & 1.000 & 1.000 & 0.987 & 1.000 & 0.003 \\
-Common word & soft, 10\% & 1.000 & 1.000 & 1.000 & 0.997 & 0.007 \\
-Special char & Teacher & 1.000 & 1.000 & 0.737 & 0.997 & 0.003 \\
-Special char & hard, 0\% & 0.000 & -- & -- & 0.000 & 0.000 \\
-Special char & hard, 0.5\% & 0.007 & 0.003 & 0.003 & 0.003 & 0.000 \\
-Special char & hard, 2\% & 0.997 & 0.983 & 0.537 & 0.973 & 0.007 \\
-Special char & hard, 10\% & 1.000 & 0.993 & 0.983 & 0.993 & 0.007 \\
-Special char & soft, 0\% & 0.000 & -- & -- & 0.000 & 0.000 \\
-Special char & soft, 0.5\% & 0.003 & 0.000 & 0.000 & 0.003 & 0.003 \\
-Special char & soft, 2\% & 1.000 & 0.977 & 0.827 & 0.993 & 0.003 \\
-Special char & soft, 10\% & 1.000 & 1.000 & 0.920 & 0.990 & 0.007 \\
+
 \bottomrule
 \end{tabular}
 \end{table}
